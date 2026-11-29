@@ -204,8 +204,11 @@ class BaltykImgw(SR0WXModule):
         message += " ".join(["waz_ny_od_godziny", time[0], "do", time[1], "_ "])
         message += "".join(["baltyk_alert_", datap[0], " _ "])
         message += self.say_data(datap[1])
-        message += " _ prognoza_orientacyjna_12 _ "
-        message += self.say_data(datap[2])
+        if datap[2] == "Wiatr w skali B.":
+            self.__logger.warn("Brak danych prognozy na kolejne 12h")
+        else:
+            message += " _ prognoza_orientacyjna_12 _ "
+            message += self.say_data(datap[2])
         return(
             {
                 "message": message,
