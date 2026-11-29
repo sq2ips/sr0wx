@@ -13,14 +13,6 @@ class BaltykImgw(SR0WXModule):
         self.__language = language
         self.__region_id = region_id
         self.__logger = logging.getLogger(__name__)
-        self.regions = {
-            "WESTERN BALTIC": "baltyku_w",
-            "SOUTHERN BALTIC": "baltyku_s",
-            "SOUTHEASTERN BALTIC": "baltyku_se",
-            "CENTRAL BALTIC": "baltyku_c",
-            "NORTHERN BALTIC": "baltyku_n",
-            "POLISH COASTAL WATERS": "baltyku_psb",
-        }
     def TrimPl(self, text):
         text = (
             text.lower()
@@ -46,14 +38,23 @@ class BaltykImgw(SR0WXModule):
         data = r.json()
         return data
 
+    def extract_region(self, data):
+        data = data["result"]
+        regions = [reg["code"] for reg in data]
+        if self.__region_id not in regions:
+            raise ValueError(f"Region {reg} not found, possible regions: {regions}")
+        reg_data = data[regions.index(self.__region_id)]
+
+        return reg_data
+
     def process(self, data):
-        alert_level = data["regions"][self.__region_id]["alert_level"]
-        forecast_now = data["regions"][self.__region_id]["forecast_now"]
-        forecast_next = data["regions"][self.__region_id]["forecast_next"]
+        alert_level = data["alert_level"]
+        forecast_now = data["forecast_now"]
+        forecast_next = data["forecast_next"]
+
         return [alert_level, forecast_now, forecast_next]
 
     def process_time(self, data):
-        validity = data["validity"]
         months = {
             1: " stycznia ",
             2: " lutego ",
@@ -68,16 +69,12 @@ class BaltykImgw(SR0WXModule):
             11: " listopada ",
             12: " grudnia ",
         }
+        from_str = data["valid_from"]
+        to_str = data["valid_to"]
 
-        val = validity.split()
 
-        if val[2] == "24:00":
-            val[2] = "00:00"
-        if val[6] == "24:00":
-            val[6] = "00:00"
-
-        od_date = datetime.strptime("".join([val[2], val[4]]), "%H:%M%d.%m.%Y")
-        do_date = datetime.strptime("".join([val[6], val[8]]), "%H:%M%d.%m.%Y")
+        od_date = datetime.strptime(from_str, "%Y-%m-%d %H:%M:%S")
+        do_date = datetime.strptime(to_str, "%Y-%m-%d %H:%M:%S")
 
         if od_date.date() == do_date.date():
             od_text = "".join([od_date.strftime("%H"), "_00 "])
@@ -85,7 +82,7 @@ class BaltykImgw(SR0WXModule):
             od_text = "".join(
                 [
                     od_date.strftime("%H"),
-                    "_00 utc ",
+                    "_00 ",
                     str(od_date.day),
                     "-go",
                     months[od_date.month],
@@ -95,7 +92,7 @@ class BaltykImgw(SR0WXModule):
         do_text = "".join(
             [
                 do_date.strftime("%H"),
-                "_00 utc ",
+                "_00 ",
                 str(do_date.day),
                 "-go",
                 months[do_date.month],
@@ -198,10 +195,11 @@ class BaltykImgw(SR0WXModule):
         self.__logger.info("::: Pobieranie komunikatu dla bałtyku...")
         data = self.request(self.__service_url)
         self.__logger.info("::: Przetwarzanie danych...")
-        datap = self.process(data)
-        time = self.process_time(data)
+        data_reg = self.extract_region(data)
+        datap = self.process(data_reg)
+        time = self.process_time(data_reg)
         message = " ".join(
-            ["komunikat_na_obszar", self.regions[self.__region_id], ""]
+            ["komunikat_na_obszar", "".join(["baltyk_", self.__region_id]), ""]
         )
         message += " ".join(["waz_ny_od_godziny", time[0], "do", time[1], "_ "])
         message += "".join(["baltyk_alert_", datap[0], " _ "])

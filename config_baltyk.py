@@ -166,16 +166,12 @@ from baltyk_imgw import BaltykImgw
 
 baltykimgw = BaltykImgw(
     language=lang,
-    service_url="https://baltyk.imgw.pl/getdata/forecast.php?type=sea&lang=pl",
+    service_url="https://baltyk-api.imgw.pl/data/basin_forecast",
+    # service_url="https://baltyk.imgw.pl/getdata/forecast.php?type=sea&lang=pl",
     # service_url="http://91.220.17.153/index-maps/forecastGetData.php?type=sea&lang=pl", # niepewne źródło
     # service_url="http://baltyk.pogodynka.pl/index-maps/forecastGetData.php?type=sea&lang=pl", # stary, nie działający URL
-    region_id="SOUTHEASTERN BALTIC",
-    # "POLISH COASTAL WATERS"
-    # "WESTERN BALTIC"
-    # "SOUTHERN BALTIC"
-    # "SOUTHEASTERN BALTIC"
-    # "CENTRAL BALTIC"
-    # "NORTHERN BALTIC"
+    region_id="ZG", # Zatoka Gdańska
+    # options: ['BW', 'BN', 'BC', 'WS', 'ZSZP', 'ZW', 'ZG', 'ZP', 'BSE', 'BS']
 )
 
 # WŁĄCZONE MODUŁY
